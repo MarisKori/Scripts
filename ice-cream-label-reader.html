@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Читалка состава мороженого</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --frost: #e6edf0;
+    --panel: #ffffff;
+    --ink: #14212b;
+    --ink-soft: #5a6b78;
+    --rule: #14212b;
+    --hair: #cfd9df;
+    --cold: #0f5f78;
+    --red: #a8261d;
+    --red-bg: #fbeceb;
+    --amber: #8a5300;
+    --amber-bg: #fdf3e3;
+    --green: #1a6248;
+    --green-bg: #e9f3ee;
+    --grey-bg: #f1f4f6;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 32px 20px 96px;
+    background: var(--frost);
+    color: var(--ink);
+    font: 400 16px/1.55 "IBM Plex Sans", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap { max-width: 900px; margin: 0 auto; }
+
+  header { margin-bottom: 28px; }
+
+  h1 {
+    font: 700 clamp(28px, 5vw, 40px)/1.05 "IBM Plex Sans Condensed", sans-serif;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+  }
+
+  .sub { color: var(--ink-soft); max-width: 62ch; margin: 0; }
+
+  /* ---- ввод ---- */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--hair);
+    padding: 20px;
+  }
+
+  label.field {
+    display: block;
+    font: 700 12px/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 150px;
+    resize: vertical;
+    padding: 12px;
+    border: 1px solid var(--hair);
+    background: #fbfdfe;
+    color: var(--ink);
+    font: 400 14px/1.5 "IBM Plex Mono", monospace;
+  }
+
+  textarea.nut { min-height: 96px; }
+  .hint { color: var(--ink-soft); font-size: 13px; margin-top: 6px; }
+
+  textarea:focus, button:focus-visible { outline: 2px solid var(--cold); outline-offset: 1px; }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+
+  button.go {
+    background: var(--ink);
+    color: #fff;
+    border: 0;
+    padding: 12px 22px;
+    font: 700 13px/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    cursor: pointer;
+  }
+  button.go:hover { background: var(--cold); }
+
+  button.ghost {
+    background: none;
+    border: 1px solid var(--hair);
+    color: var(--ink-soft);
+    padding: 12px 16px;
+    font: 500 13px/1 "IBM Plex Sans", sans-serif;
+    cursor: pointer;
+  }
+  button.ghost:hover { border-color: var(--ink); color: var(--ink); }
+
+  .examples { margin-top: 16px; }
+  .examples-title {
+    font: 700 11px/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip {
+    background: var(--grey-bg);
+    border: 1px solid var(--hair);
+    padding: 6px 10px;
+    font: 600 12px/1 "IBM Plex Mono", monospace;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .chip:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  .cov {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 18px; margin-bottom: 14px;
+    border: 1px solid var(--hair);
+    font-size: 14px;
+  }
+  .cov-num {
+    font: 700 18px/1 "IBM Plex Mono", monospace;
+    min-width: 30px; height: 30px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+  }
+  .cov-ok { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .cov-ok .cov-num { background: var(--green); color: #fff; }
+  .cov-warn { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .cov-warn .cov-num { background: var(--amber); color: #fff; }
+  .cov-bad { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .cov-bad .cov-num { background: var(--red); color: #fff; }
+
+  /* ---- панель результата: этикетка отвечает этикеткой ---- */
+  #out { margin-top: 32px; }
+  #out:empty { display: none; }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-top: 8px solid var(--rule);
+    padding: 0;
+    animation: rise .28s ease-out;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
+
+  .verdict {
+    padding: 22px 24px 20px;
+    border-bottom: 3px solid var(--rule);
+    display: flex;
+    gap: 20px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .verdict h2 {
+    font: 700 clamp(26px, 4.6vw, 38px)/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    margin: 0;
+    letter-spacing: -0.005em;
+  }
+  .verdict .note { color: var(--ink-soft); font-size: 15px; flex: 1 1 260px; margin: 0; }
+  .v-red h2 { color: var(--red); }
+  .v-amber h2 { color: var(--amber); }
+  .v-green h2 { color: var(--green); }
+  .v-grey h2 { color: var(--ink-soft); }
+
+  /* шкалы — как печатная таблица на упаковке */
+  table.scales { width: 100%; border-collapse: collapse; }
+  table.scales th, table.scales td { text-align: left; padding: 11px 24px; border-bottom: 1px solid var(--hair); vertical-align: middle; }
+  table.scales th {
+    font: 700 11px/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-soft);
+    width: 190px;
+  }
+  .val { font: 600 20px/1 "IBM Plex Mono", monospace; width: 62px; }
+  .bar { display: inline-flex; gap: 3px; }
+  .bar i { width: 15px; height: 15px; background: var(--grey-bg); border: 1px solid var(--hair); display: block; }
+  .bar i.on-bad { background: var(--red); border-color: var(--red); }
+  .bar i.on-mid { background: var(--amber); border-color: var(--amber); }
+  .bar i.on-good { background: var(--green); border-color: var(--green); }
+  .bar i.zero { background: var(--ink-soft); border-color: var(--ink-soft); }
+  .scale-note { color: var(--ink-soft); font-size: 13px; }
+
+  section.block { padding: 20px 24px; border-bottom: 1px solid var(--hair); }
+  section.block:last-child { border-bottom: 0; }
+  h3 {
+    font: 700 12px/1 "IBM Plex Sans Condensed", sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    margin: 0 0 12px;
+    color: var(--ink-soft);
+  }
+
+  .flag { border-left: 3px solid; padding: 10px 12px; margin-bottom: 8px; }
+  .flag.red { border-color: var(--red); background: var(--red-bg); }
+  .flag.yellow { border-color: var(--amber); background: var(--amber-bg); }
+  .flag.green { border-color: var(--green); background: var(--green-bg); }
+  .flag.neutral { border-color: var(--hair); background: var(--grey-bg); }
+  .flag-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .flag-name { font-weight: 600; }
+  .flag-meta {
+    font: 400 12px/1.4 "IBM Plex Mono", monospace;
+    color: var(--ink-soft);
+  }
+  .flag-note { font-size: 14px; color: #33424e; margin-top: 3px; }
+  .tri { font: 600 11px/1 "IBM Plex Mono", monospace; color: var(--ink-soft); white-space: nowrap; }
+
+  ol.top5 { margin: 0; padding-left: 20px; font: 500 15px/1.7 "IBM Plex Sans", sans-serif; }
+  ol.top5 li::marker { font-family: "IBM Plex Mono", monospace; color: var(--ink-soft); }
+  .tail { color: var(--ink-soft); font-size: 14px; margin-top: 8px; }
+
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: var(--ink-soft); font-size: 14px; }
+  .unk { font: 400 13px/1.6 "IBM Plex Mono", monospace; color: var(--ink-soft); margin-top: 8px; }
+
+  .warn {
+    background: var(--grey-bg);
+    border: 1px dashed var(--hair);
+    padding: 10px 12px;
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 10px;
+  }
+
+  footer { margin-top: 28px; color: var(--ink-soft); font-size: 13px; max-width: 70ch; }
+  footer a { color: var(--cold); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Читалка состава</h1>
+    <p class="sub">Вставьте состав с упаковки мороженого. Инструмент разберёт вложенные скобки, оценит продукт по трём шкалам и покажет, что именно в нём красное, что жёлтое и что стоит денег производителя.</p>
+  </header>
+
+  <div class="card">
+    <label class="field" for="src">Состав с упаковки</label>
+    <textarea id="src" placeholder="Мороженое сливочное (вода, масло сливочное, сахар, глюкозный сироп (пшеничный, кукурузный), сухое обезжиренное молоко, ...); глазурь (...)"></textarea>
+    <label class="field" for="nut" style="margin-top:18px">Пищевая ценность на 100 г — необязательно</label>
+    <textarea id="nut" class="nut" placeholder="296.0 Ккал&#10;3.8 г Белки&#10;17.1 г Жиры&#10;31.6 г Углеводы"></textarea>
+    <div class="hint">Четыре числа по порядку: калории, белки, жиры, углеводы. Остальные символы игнорируются — можно вставлять прямо с упаковки.</div>
+
+    <div class="row">
+      <button class="go" id="run">Оценить состав</button>
+      <button class="ghost" id="clear">Очистить</button>
+    </div>
+    <div class="examples">
+      <div class="examples-title">Примеры для проверки</div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <div id="out"></div>
+
+  <footer>
+    Оценки — модельные, не юридический статус и не медицинская рекомендация. Шкалы: <b>T</b> — токсикологическая опасность при эпизодическом потреблении (0 — пища, 5 — избегать безусловно); <b>N</b> — нутритивный вклад; <b>M</b> — маркерная ценность, то есть что состав говорит о продукте в целом. Поле БЖУ необязательно, но белок — самое информативное из четырёх чисел: ниже 3,5 г на 100 г молочная база разбавлена. Углеводы включают лактозу, поэтому это потолок сахара, а не сам сахар. Инструмент читает этикетку, а не продукт: сахар и калории он не отменяет.
+  </footer>
+</div>
+
+<script>
+/* === ДВИЖОК === */
+/* Ice-cream label engine. Без зависимостей. */
+
+/* ---------- 1. Нормализация ---------- */
+
+function norm(s) {
+  return s.toLowerCase()
+    .replace(/ё/g, 'е')
+    .replace(/[«»"']/g, ' ')
+    // На русских этикетках E-коды печатают кириллической «Е»: Е476, Е150а, Е407а.
+    .replace(/(^|[^a-zа-я])[еe]\s?[-–]?\s?(\d{3})\s?([abcdабсд]?)/g, (m, p, d, l) => {
+      const map = { 'а': 'a', 'б': 'b', 'с': 'c', 'д': 'd' };
+      return p + 'e' + d + (map[l] || l);
+    })
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function splitMeta(raw) {
+  const meta = { allergens: [], fatPct: null, claims: [] };
+  let text = raw.replace(/\s+/g, ' ').trim();
+
+  // Аллергенная сноска — отдельное предложение, а не позиция состава.
+  // Важно: «мука пшеничная: содержит глютен;» стоит В СЕРЕДИНЕ состава,
+  // поэтому резать «всё до конца строки» нельзя — потеряется хвост этикетки.
+  // Десятичная запятая («м.д.ж. 72,5%») не должна расщеплять позицию состава.
+  text = text.replace(/(\d)\s*,\s*(\d)/g, '$1.$2');
+  const parts = text.split(/(?<=[.!])\s+/);
+  const kept = [];
+  for (const p of parts) {
+    if (/^(продукт\s+)?(может содержать|содержит глютен|содержит аллерген)/i.test(p.trim())) {
+      meta.allergens.push(p.trim());
+    } else {
+      kept.push(p);
+    }
+  }
+  text = kept.join(' ');
+
+  // Инлайновые пометки внутри состава.
+  text = text.replace(/:?\s*содержит глютен\s*[;.]?/gi, ' ')
+             .replace(/(продукт\s+)?может содержать[^;.]*[;.]?/gi, m => { meta.allergens.push(m.trim()); return ' '; });
+
+  const fat = text.match(/дол[яи] жира[^0-9]{0,60}?([\d]+(?:[.,]\d+)?)\s*%/i);
+  if (fat) {
+    meta.fatPct = parseFloat(fat[1].replace(',', '.'));
+  }
+  text = text.replace(/массовая доля[^.]*\.?/gi, ' ');
+
+  if (/без\s+[а-яa-z0-9]*\s*сахар/i.test(text)) meta.claims.push('«без сахара»');
+
+  return { text: text.replace(/\s+/g, ' ').trim(), meta };
+}
+
+/* ---------- 2. Парсер вложенности ----------
+   Скобки, двоеточие и тире открывают вложенный уровень.
+   Всё вложенное принадлежит родительской позиции: по массе это одна позиция.
+   Точка с запятой возвращает разбор на верхний уровень.                       */
+
+function parseList(str) {
+  const root = [];
+  let cur = root;
+  let buf = '';
+
+  const flush = () => {
+    const name = buf.trim().replace(/^[-–—:,.\s]+|[-–—:,.\s]+$/g, '');
+    buf = '';
+    if (!name) return null;
+    const node = { name, children: [] };
+    cur.push(node);
+    return node;
+  };
+
+  for (let i = 0; i < str.length; i++) {
+    const c = str[i];
+
+    if (c === '(' || c === '[') {
+      let depth = 1;
+      let j = i + 1;
+      while (j < str.length && depth > 0) {
+        if (str[j] === '(' || str[j] === '[') depth++;
+        if (str[j] === ')' || str[j] === ']') depth--;
+        j++;
+      }
+      const inner = str.slice(i + 1, j - 1);
+      const node = flush() || (cur.push({ name: '(без названия)', children: [] }), cur[cur.length - 1]);
+      node.children = parseList(inner);
+      i = j - 1;
+      continue;
+    }
+
+    if (c === ',') { flush(); continue; }
+
+    if (c === ';') { flush(); cur = root; continue; }
+
+    if (c === ':') {
+      const node = flush();
+      if (node) cur = node.children;
+      continue;
+    }
+
+    // « — » и « - » в роли двоеточия: «эмульгатор — моно- и диглицериды»
+    if ((c === '-' || c === '–' || c === '—') && str[i - 1] === ' ' && str[i + 1] === ' ') {
+      const node = flush();
+      if (node) cur = node.children;
+      continue;
+    }
+
+    buf += c;
+  }
+  flush();
+  return root;
+}
+
+/* ---------- 2b. Нормализация дерева ---------- */
+
+const OIL_WORD = /^(пальмов|кокосов|подсолнечн|рапсов|кукурузн|соев)[а-яa-z0-9]*(\s|$)/;
+
+function tidy(nodes) {
+  for (const n of nodes) {
+    // «растительное масло (пальмовое)» — это одна позиция, а не две.
+    if (n.children.length && n.children.every(c => !c.children.length && OIL_WORD.test(norm(c.name)))) {
+      n.name = n.name + ' ' + n.children.map(c => c.name).join(' ');
+      n.children = [];
+    }
+    tidy(n.children);
+  }
+  return nodes;
+}
+
+function unwrap(tree) {
+  // «Мороженое сливочное (вода, сливки, ...)» — обёртка, а не позиция состава.
+  if (tree.length && tree[0].children.length >= 3 && /^морожен/.test(norm(tree[0].name))) {
+    return [...tree[0].children, ...tree.slice(1)];
+  }
+  return tree;
+}
+
+/* ---------- 3. База знаний (из разбора ингредиентов) ---------- */
+
+const RED = 'red', YELLOW = 'yellow', GREEN = 'green', NEUTRAL = 'neutral';
+
+const KB = [
+  // --- служебные ярлыки: не ингредиенты, а заголовки групп ---
+  { id: 'label', label: '', re: /^(стабилизатор|стабилизаторы|эмульгатор|эмульгаторы|краситель|красители|регулятор кислотности|регуляторы кислотности|консервант|консерванты|антиокислител[а-яa-z0-9]*|загустител[а-яa-z0-9]*|разрыхлител[а-яa-z0-9]*|подсластител[а-яa-z0-9]*|глазирователь|агент влагоудерживающий|сахара)$/, skip: true },
+  { id: 'premix', label: 'Комплексная пищевая добавка', re: /комплексная пищевая добавка/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'Состав собран из готового премикса: производитель покупает пакет добавок целиком, а не подбирает рецептуру.' },
+
+  // --- молочная база ---
+  { id: 'cream', fam: 'milkfat', label: 'Сливки', re: /^сливки|сливки натуральные|сливки сухие|сухие сливки/, T: 0, N: 2, M: 2, tier: GREEN,
+    note: 'Молочный жир — то, ради чего мороженое вообще стоит покупать. Носитель вкуса, текстуры и жирорастворимых витаминов.' },
+  { id: 'butter', fam: 'milkfat', label: 'Масло сливочное', all: ['масл', 'сливочн'], guard: /какао|раститель|подсолнечн/, T: 0, N: 2, M: 2, tier: GREEN,
+    note: 'Тот же молочный жир, что и в сливках. Формально законная и по сути равноценная замена сливок.' },
+  { id: 'milkfat', fam: 'milkfat', label: 'Молочный жир', all: ['молочн', 'жир'], T: 0, N: 2, M: 2, tier: GREEN, guard: /заменител|эквивалент|обезжир/,
+    note: 'Молочный жир в чистом виде. Эквивалентен сливкам по сути, формулировка просто технологичнее.' },
+  { id: 'milk', label: 'Молоко', re: /^молоко|молоко цельное|цельное молоко|восстановленное молоко|молоко коровье|молоко нормализованное|нормализованное молоко/, T: 0, N: 2, M: 1, tier: GREEN, guard: /сгущ|сухо|обезжиренное молоко сухое|кокосов|сыворотк/,
+    note: 'Полноценная молочная база.' },
+  { id: 'condensed', label: 'Сгущённое молоко', re: /сгущенн/, T: 1, N: 1, M: 1, tier: GREEN,
+    note: 'Молочная база плюс сахар. Классическая рецептура, но часть сахара продукта приходит именно отсюда.' },
+  { id: 'smp', label: 'Сухое обезжиренное молоко', all: ['обезжир', 'молок'], T: 1, N: 2, M: 1, tier: GREEN,
+    note: 'Белок, кальций и структура без камедей. Легитимный компонент.' },
+  { id: 'wmp', label: 'Сухое цельное молоко', re: /сухое цельное молоко|молоко сухое цельное|сухое молоко/, T: 1, N: 2, M: 1, tier: GREEN, note: 'Белок и молочный жир.' },
+  { id: 'whey', label: 'Молочная сыворотка', re: /сыворотк/, T: 1, N: 1, M: -1, tier: YELLOW,
+    note: 'Белок есть, но сыворотка дешевле сухого молока и содержит больше лактозы. Как маркер — признак экономии на сырье.' },
+  { id: 'milkprotein', label: 'Молочный белок / казеинаты', re: /молочный белок|казеинат/, T: 1, N: 2, M: 0, tier: NEUTRAL, note: 'Держит эмульсию. Встречается и в дорогом, и в дешёвом.' },
+  { id: 'lactose', label: 'Лактоза', re: /лактоза|молочный сахар/, T: 1, N: -1, M: 0, tier: NEUTRAL,
+    note: 'При лактазной недостаточности мороженое — один из худших продуктов: лактоза здесь концентрированная.' },
+  { id: 'egg', label: 'Яйцо / желток / меланж', re: /меланж|яичный порошок|яичный желток|желток|яйцо куриное/, T: 1, N: 2, M: 2, tier: GREEN,
+    note: 'Природный эмульгатор. Почти всегда означает, что эмульгацию не заменяли синтетикой.' },
+
+  // --- жиры-заменители ---
+  { id: 'hydro', label: 'Гидрогенизированный жир', re: /гидрогенизированн|частично отвержденн|саломас|кондитерский жир|жир специального назначения/, T: 5, N: -2, M: -2, tier: RED, fatal: true,
+    note: 'Промышленные трансжиры. Безопасного уровня потребления не существует: одновременно повышают ЛПНП и понижают ЛПВП.' },
+  { id: 'palm', label: 'Пальмовое масло', re: /пальмов|palm/, T: 3, N: -2, M: -2, tier: RED,
+    note: 'Рекордсмен по 3-MCPD и глицидиловым эфирам среди пищевых масел. Глицидол — генотоксичный канцероген, для него допустимый уровень не устанавливают.' },
+  { id: 'cbs', label: 'Эквивалент/заменитель масла какао', re: /эквивалент масла какао|заменитель масла какао|эквивалент какао-масла|масло ши/, T: 3, N: -2, M: -2, tier: RED,
+    note: 'Подмена какао-масла тропическими жирами. Ровно тот же водораздел, что и в основной массе, только в шоколадном слое.' },
+  { id: 'coconutoil', label: 'Кокосовое масло', re: /(масло|жир)[^,]{0,20}кокосов|кокосов[а-яa-z0-9]*[^,]{0,12}(масло|жир)/, T: 2, N: -2, M: -1, tier: YELLOW,
+    note: 'По контаминантам чище пальмового, но роль та же — подмена молочного жира.' },
+  { id: 'sunflower', label: 'Подсолнечное масло', re: /подсолнечн[а-яa-z0-9]* масло|масло подсолнечн/, T: 1, N: 0, M: 0, tier: NEUTRAL,
+    note: 'В вафле — норма, это не заменитель молочного жира. В самой массе мороженого не встречается.' },
+  { id: 'vegfat', label: 'Растительный жир (без уточнения)', all: ['растительн'], anyFat: ['масл', 'жир'], re: /заменитель молочного жира|(^|[^а-я])змж(\\s|$)|(^|[^а-я])эмж(\\s|$)|vegetable fat/, T: 3, N: -2, M: -2, tier: RED,
+    note: 'Расплывчатая формулировка вместо названия масла. Почти всегда пальмовое: у него нет E-кода, поэтому его можно спрятать за словом «растительный».' },
+
+  // --- сахара ---
+  { id: 'sugar', label: 'Сахар', re: /^сахар$|^сахар-песок|^сахароза$|^сахар /, T: 2, N: -1, M: 0, tier: NEUTRAL,
+    note: 'Не токсичность, а количество: типичная порция даёт значимую долю дневного лимита ВОЗ.' },
+  { id: 'glucosyrup', label: 'Глюкозный сироп / патока', re: /глюкозный сироп|сироп глюкозы|сироп глюкозный|крахмальная патока|^глюкоза$|декстроза|виноградный сахар/, T: 2, N: -1, M: -1, tier: YELLOW,
+    note: 'Метаболически близок сахару, но дешевле его. Как маркер — признак оптимизации себестоимости.' },
+  { id: 'hfcs', label: 'Глюкозно-фруктозный сироп', re: /глюкозно-фруктозный|глюкозо-фруктозный|фруктозный сироп|изоглюкоза/, T: 2, N: -1, M: -1, tier: YELLOW,
+    note: 'Биохимически мало отличается от сахарозы. Информативен как маркер: он дешевле сахара.' },
+  { id: 'maltodextrin', label: 'Мальтодекстрин', re: /мальтодекстрин/, T: 2, N: -1, M: -1, tier: YELLOW,
+    note: 'В графе «сахара» не декларируется, а гликемический индекс выше, чем у столового сахара. Скрытый сахар.' },
+  { id: 'caramelsyrup', label: 'Карамельный сироп / соус', re: /сироп карамельн|карамельный сироп|карамельный соус/, T: 2, N: -1, M: -1, tier: YELLOW, note: 'Отдельный сахарный блок поверх основного.' },
+  { id: 'honey', label: 'Мёд / кленовый сироп', re: /кленовый сироп|^мед$|^мед /, T: 2, N: 0, M: 1, tier: GREEN,
+    note: 'Метаболически тот же сахар. Плюс только маркерный: обычно указывает на премиальную рецептуру.' },
+
+  // --- подсластители ---
+  { id: 'erythritol', label: 'Эритрит (E968)', re: /эритрит|e ?968/, T: 3, N: 0, M: -1, tier: RED,
+    note: 'Nature Medicine (2023): высокий уровень в плазме связан примерно с двукратным ростом риска сердечно-сосудистых событий за три года; интервенционные данные показали рост реактивности тромбоцитов. Причинность не доказана, но «безопасной заменой сахару» это уже не назвать.' },
+  { id: 'xylitol', label: 'Ксилит (E967)', re: /ксилит|e ?967/, T: 3, N: 0, M: -1, tier: RED,
+    note: 'European Heart Journal (2024): та же картина, что у эритрита — ассоциация с инфарктом, инсультом и смертью на трёхлетнем горизонте, усиление агрегации тромбоцитов.' },
+  { id: 'polyol', label: 'Мальтит / сорбит / изомальт', re: /мальтит|сорбит|изомальт|e ?965|e ?420|e ?953/, T: 2, N: -1, M: -1, tier: YELLOW,
+    note: 'Сердечно-сосудистых сигналов нет, зато в дозах одной порции — вздутие и осмотическая диарея. Мальтит вдобавок калориен и поднимает глюкозу крови.' },
+  { id: 'stevia', label: 'Стевия (E960)', re: /стеви|e ?960/, T: 1, N: 0, M: 0, tier: NEUTRAL,
+    note: 'Лучший вариант среди интенсивных подсластителей: токсикологических претензий нет.' },
+  { id: 'aspartame', label: 'Аспартам (E951)', re: /аспартам|e ?951/, T: 3, N: 0, M: -1, tier: RED,
+    note: 'IARC отнесло к группе 2B, JECFA связь с раком не признал и подтвердил допустимую дозу. Спор не разрешён. При фенилкетонурии — абсолютный запрет.' },
+  { id: 'sucralose', label: 'Сукралоза (E955)', re: /сукралоз|e ?955/, T: 3, N: 0, M: -1, tier: YELLOW,
+    note: 'Открытый вопрос — не сама сукралоза, а сукралоза-6-ацетат: данные о генотоксичности in vitro (2023), методологически оспорены, статус не менялся.' },
+  { id: 'acek', label: 'Ацесульфам K (E950)', re: /ацесульфам|e ?950/, T: 2, N: 0, M: -1, tier: YELLOW, note: 'Крупных сигналов нет. Почти всегда означает, что сахар заменён на смесь подсластителей.' },
+
+  // --- гидроколлоиды ---
+  { id: 'lbg', label: 'Камедь рожкового дерева (E410)', re: /рожкового дерева|e ?410/, T: 1, N: 1, M: 1, tier: GREEN,
+    note: 'Самый «благородный» стабилизатор: традиционный, дорогой, даёт лучшую текстуру. Его наличие — скорее хороший знак.' },
+  { id: 'guar', label: 'Гуаровая камедь (E412)', re: /гуаров|^гуар|e ?412/, T: 1, N: 1, M: 0, tier: GREEN, note: 'Растворимая клетчатка. Безопасна, ADI не установлен за ненадобностью.' },
+  { id: 'xanthan', label: 'Ксантановая камедь (E415)', re: /ксантан|e ?415/, T: 1, N: 1, M: 0, tier: GREEN, note: 'Претензий нет.' },
+  { id: 'taragum', label: 'Камедь тары / геллан (E417/E418)', re: /камедь тары|геллан|e ?417|e ?418/, T: 1, N: 1, M: 0, tier: GREEN, note: 'Претензий нет.' },
+  { id: 'arabic', label: 'Гуммиарабик (E414)', re: /гуммиарабик|e ?414/, T: 1, N: 1, M: 0, tier: GREEN, note: 'Природная камедь, безопасна.' },
+  { id: 'pectin', label: 'Пектин (E440)', re: /пектин|e ?440/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Природный полисахарид, даёт клетчатку.' },
+  { id: 'agar', label: 'Агар / альгинаты', re: /агар|альгинат|e ?406|e ?401/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Безопасны.' },
+  { id: 'carrageenan', label: 'Каррагинан (E407 / E407a)', re: /каррагинан|e ?407a?/, T: 3, N: 0, M: 0, tier: YELLOW,
+    note: 'Единственный гидроколлоид с незакрытым досье: EFSA при переоценке 2018 года не смогла закрыть пробелы в данных. При ВЗК — избегать. Для здорового человека — повод предпочесть продукт на камеди рожкового дерева при прочих равных.' },
+  { id: 'cmc', label: 'Карбоксиметилцеллюлоза (E466)', re: /карбоксиметилцеллюлоз|^кмц$|cellulose gum|e ?466/, T: 3, N: 0, M: -1, tier: RED, fatal: true,
+    note: 'Контролируемое кормление людей: снижение разнообразия микробиоты, падение короткоцепочечных жирных кислот, рост абдоминального дискомфорта. Типичный «костыль» для мороженого на растительном жире.' },
+  { id: 'modstarch', label: 'Модифицированный крахмал', all: ['модифицир', 'крахмал'], re: /e ?14\d\d/, T: 1, N: -1, M: -1, tier: YELLOW,
+    note: 'Токсикологических претензий нет. Но крахмал в мороженом — наполнитель, замещающий жир и сухие вещества молока: калории есть, ценности нет.' },
+  { id: 'starch', label: 'Крахмал', re: /крахмал/, T: 1, N: -1, M: -1, tier: YELLOW, note: 'Наполнитель: замещает молочные сухие вещества.' },
+  { id: 'glycerin', label: 'Глицерин (E422)', re: /глицерин|e ?422/, T: 1, N: 0, M: -1, tier: YELLOW, guard: /моно- и диглицерид|полиглицерин/,
+    note: 'Влагоудерживающий агент. Безвреден, но нужен только рецептуре, которая иначе не держит структуру.' },
+  { id: 'gelatin', label: 'Желатин', re: /желатин/, T: 1, N: 1, M: 0, tier: NEUTRAL, note: 'Белок. Старая школа стабилизации.' },
+
+  // --- эмульгаторы ---
+  { id: 'lecithin', label: 'Лецитин (E322)', re: /лецитин|e ?322/, T: 1, N: 0, M: 1, tier: GREEN,
+    note: 'Природный эмульгатор. То, чем эмульгируют, когда не хотят использовать синтетику.' },
+  { id: 'e471', label: 'Моно- и диглицериды (E471)', re: /моно-? ?и ?диглицерид|e ?471|глицерил моностеарат/, T: 2, N: 0, M: 0, tier: YELLOW,
+    note: 'Сама молекула вопросов не вызывает: в кишечнике распадается на глицерин и жирные кислоты. Вопрос к сырью — E471 делают из рафинированного пальмового масла и наследуют его контаминанты.' },
+  { id: 'e472', label: 'Эфиры моно- и диглицеридов (E472)', re: /e ?472|датем|эфиры (уксусной|молочной|лимонной|винной)/, T: 2, N: 0, M: 0, tier: YELLOW, note: 'То же, что E471, и по той же причине — общее сырьё.' },
+  { id: 'polysorbate', label: 'Полисорбат 80 (E433, Твин 80)', re: /полисорбат|твин ?-? ?80|tween|e ?433/, T: 3, N: 0, M: -2, tier: RED, fatal: true,
+    note: 'Истончение слизистого слоя кишечника, дисбиоз, повышенная проницаемость, низкоинтенсивное воспаление. Маркерно — самая красноречивая позиция во всём составе: сильный синтетический ПАВ нужен только эмульсии, которая сама не держится.' },
+  { id: 'esters', label: 'Эфиры сахарозы / полиглицерина (E473, E475, E476)', re: /эфиры сахарозы|эфиры полиглицерина|полиглицерин|e ?473|e ?475|e ?476|стеароиллактилат|e ?481|e ?482/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'Эфиры сахарозы попали в работу 2024 года как нарушители гликемического гомеостаза наравне с КМЦ. Все — синтетические ПАВ: их присутствие говорит о рецептуре, которой нужна внешняя стабилизация.' },
+
+  // --- красители ---
+  { id: 'e171', label: 'Диоксид титана (E171)', re: /диоксид титана|титановые белила|e ?171/, T: 4, N: 0, M: -2, tier: RED, fatal: true,
+    note: 'EFSA (2021): больше не может считаться безопасной добавкой — генотоксичность не исключена, допустимая доза не устанавливается. В ЕС запрещён с 2022 года. Пользы, кроме косметической, нет: цена отказа равна нулю.' },
+  { id: 'southampton', label: 'Саутгемптонская шестёрка (E102/104/110/122/124/129)', re: /тартразин|хинолиновый желтый|солнечный закат|кармуазин|азорубин|понсо|красный очаровательный|e ?102|e ?104|e ?110|e ?122|e ?124|e ?129/, T: 3, N: 0, M: -2, tier: RED, fatal: true,
+    note: 'Продукты с этими красителями в ЕС обязаны нести предупреждение о влиянии на активность и внимание у детей. Азокрасители могут расщепляться до ароматических аминов.' },
+  { id: 'erythrosine', label: 'Эритрозин (E127)', re: /эритрозин|e ?127/, T: 4, N: 0, M: -2, tier: RED, fatal: true,
+    note: 'Опухоли щитовидной железы у крыс. В ЕС для пищевых применений выведен из оборота, в США FDA запретило Red 3 в январе 2025 года.' },
+  { id: 'bluecolors', label: 'Синтетические красители (E131/E132/E133/E142/E151)', re: /индигокармин|синий блестящий|бриллиантовый синий|зеленый s|e ?131|e ?132|e ?133|e ?142|e ?151/, T: 2, N: 0, M: -2, tier: RED,
+    note: 'Токсикологически спокойнее азокрасителей. Но маркер тот же: цветное мороженое спроектировано для витрины, а не для еды. В сливочном или шоколадном продукте синий краситель не нужен ни для чего.' },
+  { id: 'caramel_cd', label: 'Аммиачный карамельный колер (E150c/E150d)', re: /e ?150c|e ?150d/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'Производится с участием аммиака, содержит 4-метилимидазол (IARC 2B). Все четыре карамельных колера прячутся под одним словом «карамель».' },
+  { id: 'caramel_a', label: 'Карамельный колер (E150a)', re: /e ?150a|(^|\s)150 ?a(\s|$)/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Просто карамелизованный сахар. Вопросов нет.' },
+  { id: 'caramel_x', label: 'Карамельный колер (класс не указан)', re: /сахарный колер|карамельный колер|^колер/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'Класс не указан. Под этим словом может скрываться как безобидный E150a, так и аммиачный E150c/E150d с 4-метилимидазолом.' },
+  { id: 'carmine', label: 'Кармин (E120)', re: /кармин|кошениль|e ?120/, T: 2, N: 0, M: 0, tier: YELLOW, guard: /кармуазин/,
+    note: 'Единственный краситель с задокументированными случаями анафилаксии. Частота низкая, тяжесть — потенциально высокая. Животный продукт.' },
+  { id: 'annatto', label: 'Аннато (E160b)', re: /аннато|e ?160b/, T: 2, N: 0, M: 0, tier: YELLOW, note: 'Частая причина псевдоаллергических реакций у чувствительных людей.' },
+  { id: 'natcolor', label: 'Натуральные красители', re: /антоциан|бета-каротин|куркумин|свекольный|паприк|e ?163|e ?160a|e ?100|e ?162/, T: 1, N: 0, M: 1, tier: GREEN, note: 'Безопасны в пищевых дозах.' },
+
+  // --- ароматизаторы ---
+  { id: 'natvanilla', label: 'Натуральная ваниль', re: /натуральн[а-яa-z0-9]* ваниль|ваниль натуральн|экстракт ванили|стручк[а-яa-z0-9]* ванили|^ваниль$|ароматизатор натуральный ваниль/, T: 0, N: 0, M: 2, tier: GREEN,
+    note: 'Ваниль — вторая по дороговизне специя в мире. Её присутствие означает, что производитель платил за вкус. Сильнейший положительный маркер во всём составе.' },
+  { id: 'vanillin', label: 'Ванилин', re: /ванилин|этилванилин/, T: 1, N: 0, M: -1, tier: YELLOW,
+    note: 'Токсикологически безобиден: та же молекула, что и главный компонент натуральной ванили, только из лигнина, а не из стручка. Маркер экономии, не вреда.' },
+  { id: 'natflavour', label: 'Натуральный ароматизатор', re: /ароматизатор[а-яa-z0-9]* натуральн|натуральн[а-яa-z0-9]* ароматизатор/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Извлечён из природного сырья, но какого — этикетка не говорит.' },
+  { id: 'flavour', label: 'Ароматизатор', re: /ароматизатор|^аромат/, T: 1, N: 0, M: -1, tier: YELLOW,
+    note: 'Слово «ароматизатор» вместо названия ингредиента означает, что вкус синтезирован, а не извлечён. Системного риска нет, есть отсутствие информации.' },
+
+  // --- кислоты, соли, консерванты ---
+  { id: 'phosphates', label: 'Фосфаты', re: /фосфат|e ?338|e ?339|e ?340|e ?341|e ?450|e ?451|e ?452/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'Неорганические фосфаты из добавок усваиваются гораздо полнее природного фосфора пищи. При хронической болезни почек отслеживать обязательно.' },
+  { id: 'preserv', label: 'Консерванты (сорбаты, бензоаты)', re: /сорбиновая кислота|сорбат кали|бензоат натрия|e ?200|e ?202|e ?211/, T: 2, N: 0, M: -1, tier: YELLOW,
+    note: 'В замороженном продукте консервант по существу не нужен: холод и есть консервация. Его наличие говорит о начинке, рассчитанной на долгую жизнь при плюсовой температуре.' },
+  { id: 'citric', label: 'Лимонная кислота и цитраты', all: ['лимон'], any: ['кислот', 'цитрат', 'сок'], re: /цитрат|e ?33[0123]/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Ни одной обоснованной претензии.' },
+  { id: 'lactic', label: 'Молочная кислота (E270)', re: /молочная кислота|e ?270/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Претензий нет.' },
+  { id: 'antiox', label: 'Антиокислители (аскорбиновая кислота, токоферолы, розмарин)', re: /аскорбиновая кислота|токоферол|экстракт розмарина|e ?306|e ?307/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Претензий нет.' },
+  { id: 'glazer', label: 'Глазирователь (E904, шеллак)', re: /e ?904|шеллак/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Плёнка на драже. Претензий нет.' },
+  { id: 'raiser', label: 'Разрыхлители', re: /гидрокарбонат натрия|гидрокарбонат аммония|сода пищевая/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Норма для выпечки.' },
+  { id: 'salt', label: 'Соль', re: /^соль|соль пищевая|поваренная соль/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Во вкусовых, а не консервирующих количествах.' },
+
+  // --- какао и шоколад ---
+  { id: 'cocoabutter', label: 'Какао-масло', re: /какао-масло|масло какао/, T: 1, N: 0, M: 2, tier: GREEN, guard: /эквивалент|заменител/,
+    note: 'Настоящий шоколад делают на какао-масле. Признак того, что глазурь не подменена кондитерским жиром.' },
+  { id: 'cocoamass', label: 'Какао тёртое', all: ['какао', 'терт'], T: 1, N: 1, M: 2, tier: GREEN, note: 'Настоящее какао, а не порошок с жиром.' },
+  { id: 'cocoapowder', label: 'Какао-порошок', re: /какао-порошок|какао порошок|^какао$/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Полифенолы, флаванолы, магний.' },
+  { id: 'chocolate', label: 'Шоколад', re: /шоколад/, T: 1, N: 0, M: 1, tier: GREEN, guard: /глазурь/, note: 'Слово «шоколад» на этикетке юридически обязывает: это не глазурь.' },
+  { id: 'coating', label: 'Глазурь', re: /^глазурь|кондитерская глазурь|глазурь \(/, T: 2, N: -1, M: -1, tier: YELLOW,
+    note: 'Слово «глазурь» вместо «шоколад» — почти всегда заменитель на пальмоядровом или кокосовом жире с какао-порошком.' },
+
+  // --- вафля, печенье, включения ---
+  { id: 'flour', label: 'Пшеничная мука (вафля, печенье)', re: /мука пшеничн|вафельн|^рожок|стаканчик|трубочка/, T: 2, N: -1, M: 0, tier: YELLOW,
+    note: 'Глютен (при целиакии — противопоказание) плюс акриламид: EFSA (2015) — генотоксичен и канцерогенен, безопасного уровня нет. Реалистично: рожок не главный источник акриламида в рационе, но и не ноль.' },
+  { id: 'cookie', label: 'Печенье', re: /^печенье/, T: 2, N: -1, M: 0, tier: YELLOW, note: 'Включение со своим составом: читать отдельно от основы.' },
+  { id: 'nuts', label: 'Орехи / арахис', re: /арахис|грецк|миндал|кешью|фундук|фисташ|^орех|ядра/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Настоящие орехи — положительный признак. Сильный аллерген.' },
+  { id: 'fruit', label: 'Фрукты и ягоды', re: /смородин|клубник|малин|вишн|^фрукт|ягод|мякоть кокоса|кокосовое молоко/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Настоящее сырьё вместо ароматизатора.' },
+  { id: 'fiber', label: 'Пищевые волокна', re: /пищевые волокна|клетчатка/, T: 1, N: 1, M: 1, tier: GREEN, note: 'Клетчатка.' },
+  { id: 'malt', label: 'Солодовый экстракт', re: /солодов/, T: 1, N: 0, M: 0, tier: NEUTRAL, note: 'Вкусовой компонент выпечки.' },
+
+  // --- вода ---
+  { id: 'water', label: 'Вода', re: /^вода|вода питьевая/, T: 0, N: -1, M: 0, tier: NEUTRAL,
+    note: 'Сама по себе нейтральна. Но вода на первой позиции означает, что молочной базы в продукте меньше, чем воды.' }
+];
+
+/* ---------- 4. Сопоставление ---------- */
+
+// Токен есть в строке, если встречается как начало слова: «сливочн» ∈ «сливочного».
+// Кириллице нужен явный разделитель — \\b в JS для неё не работает.
+function hasStem(text, stem) {
+  const re = new RegExp('(^|[^а-яёa-z0-9])' + stem.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+  return re.test(text);
+}
+function matchesRule(e, n) {
+  // all + anyFat: все обязательные основы плюс хотя бы одно из жировых слов.
+  if (e.all && e.anyFat) {
+    if (e.all.every(t => hasStem(n, t)) && e.anyFat.some(t => hasStem(n, t))) return true;
+    return e.re ? e.re.test(n) : false;
+  }
+  if (e.all && !e.all.every(t => hasStem(n, t))) return false;
+  if (e.any && !e.any.some(t => hasStem(n, t))) return false;
+  if (e.re && !e.all && !e.re.test(n)) return false;
+  if (!e.all && !e.re) return false;
+  return true;
+}
+
+function matchNode(name) {
+  const n = norm(name);
+  const found = [];
+  for (const e of KB) {
+    if (!matchesRule(e, n)) continue;
+    if (e.guard && e.guard.test(n)) continue;
+    found.push(e);
+  }
+  // Специфичное масло вытесняет общую формулировку «растительное масло».
+  const specific = found.some(e => ['palm', 'coconutoil', 'sunflower', 'cbs'].includes(e.id));
+  return specific ? found.filter(e => e.id !== 'vegfat') : found;
+}
+
+const FAT_IDS = ['palm', 'vegfat', 'cbs', 'coconutoil', 'hydro'];
+
+function contextTier(h) {
+  const e = h.entry;
+  if (e.id === 'hydro') return RED;
+  if (['palm', 'vegfat', 'cbs', 'coconutoil'].includes(e.id)) {
+    if (h.depth === 0 && h.topIndex <= 5) return RED;   // в основе, в первых позициях
+    if (h.count >= 3) return RED;                        // сквозное решение рецептуры
+    return YELLOW;                                       // во включениях — сигнал, но не приговор
+  }
+  return e.tier;
+}
+
+function collect(tree) {
+  const hits = new Map();
+  const unknown = [];
+
+  const walk = (nodes, topIndex, depth, parentName) => {
+    nodes.forEach((node, i) => {
+      const idx = depth === 0 ? i + 1 : topIndex;
+      const entries = matchNode(node.name);
+      const scored = entries.filter(e => !e.skip);
+
+      if (!entries.length && node.children.length === 0 && node.name.length > 2) {
+        unknown.push(node.name);
+      }
+
+      for (const e of scored) {
+        const prev = hits.get(e.id);
+        if (prev) {
+          prev.count++;
+          prev.topIndex = Math.min(prev.topIndex, idx);
+          prev.depth = Math.min(prev.depth, depth);
+          if (parentName && !prev.where.includes(parentName)) prev.where.push(parentName);
+        } else {
+          hits.set(e.id, {
+            entry: e, count: 1, topIndex: idx, depth,
+            where: parentName ? [parentName] : [], raw: node.name
+          });
+        }
+      }
+      if (node.children.length) walk(node.children, idx, depth + 1, node.name);
+    });
+  };
+
+  walk(tree, 0, 0, null);
+  return { hits: [...hits.values()], unknown };
+}
+
+/* ---------- 5. Правила сочетаний ---------- */
+
+function combos(hits, tree, meta) {
+  const has = id => hits.find(h => h.entry.id === id);
+  const out = [];
+
+  const fats = ['palm', 'vegfat', 'cbs', 'coconutoil', 'hydro'];
+  const fatHits = hits.filter(h => fats.includes(h.entry.id));
+  const fatCount = fatHits.reduce((s, h) => s + h.count, 0);
+  const milkFat = has('cream') || has('butter') || has('milkfat');
+
+  const inBase = h => h && h.topIndex <= 5 && h.depth === 0;
+
+  if (!milkFat && hits.length >= 5) {
+    out.push({ tier: RED, title: 'Молочного жира нет вовсе',
+      text: 'Ни сливок, ни сливочного масла, ни молочного жира. Всё, ради чего мороженое стоит покупать, из продукта убрано.', T: 3, M: -2 });
+  }
+
+  const baseFat = fatHits.find(h => inBase(h));
+  if (baseFat) {
+    out.push({ tier: RED, title: 'Растительный жир в основе, в первых позициях',
+      text: `«${baseFat.raw}» стоит в основе на позиции ${baseFat.topIndex}. Это не деталь рецептуры, а её фундамент: молочный жир заменён.`, T: 0, M: -1 });
+  } else if (fatHits.length) {
+    out.push({ tier: YELLOW, title: 'Растительный жир только во включениях',
+      text: `Основа на молочном жире, но растительный жир присутствует в начинках, глазури или вафле (${fatCount} упоминани${fatCount === 1 ? 'е' : 'й'}). Это не приговор, но и не ноль.`, T: 0, M: -0.5 });
+  }
+
+  if (fatCount >= 3) {
+    out.push({ tier: RED, title: `Растительный жир повторяется ${fatCount} раза и более`,
+      text: 'Он попал и в начинку, и в глазурь, и в выпечку. Это не разовая технологическая уступка, а сквозное проектное решение: продукт спроектирован вокруг удешевления.', T: 0, M: -1 });
+  }
+
+  if (fatHits.length && (has('cmc') || has('polysorbate'))) {
+    out.push({ tier: RED, title: 'Стая: растительный жир + КМЦ/полисорбат',
+      text: 'Синтетический стабилизатор здесь не самостоятельный выбор, а костыль: он имитирует текстуру, которую в нормальном мороженом даёт молочный жир. Плохие компоненты ходят стаями.', T: 0, M: -1 });
+  }
+
+  if (fatHits.length && has('e471')) {
+    out.push({ tier: YELLOW, title: 'Двойная доза контаминантов: растительный жир + E471',
+      text: 'Эфиры 3-MCPD и глицидиловые эфиры попадают в продукт двумя путями сразу — через сам жир и через эмульгатор, который из этого жира и произведён.', T: 3, M: 0 });
+  }
+
+  const water = has('water');
+  if (water && water.topIndex === 1 && water.depth === 0) {
+    out.push({ tier: YELLOW, title: 'Вода на первой позиции',
+      text: 'Воды в продукте больше, чем любого другого компонента, включая молочную базу.', T: 0, M: -0.5 });
+  }
+
+  if (has('southampton')) {
+    out.push({ tier: RED, title: 'Обязательное предупреждение для детей',
+      text: 'Продукт с этими красителями в ЕС обязан нести на упаковке фразу о возможном влиянии на активность и внимание у детей. Ищите её — она и есть готовый детектор.', T: 0, M: 0 });
+  }
+
+  // Глазурь: настоящий шоколад или заменитель
+  const coatNode = findNode(tree, /^глазурь|глазур/);
+  if (coatNode) {
+    const inner = collect([coatNode]).hits;
+    const coatVeg = inner.some(h => fats.includes(h.entry.id));
+    const coatCB = inner.some(h => h.entry.id === 'cocoabutter');
+    if (coatVeg && !coatCB) {
+      out.push({ tier: RED, title: 'Глазурь на растительном жире, а не шоколад',
+        text: 'Кондитерская глазурь: какао-порошок на пальмоядровом или кокосовом жире. Если на этикетке написано «глазурь», а не «шоколад», — это заменитель.', T: 3, M: -1 });
+    } else if (coatVeg && coatCB) {
+      out.push({ tier: YELLOW, title: 'Глазурь смешанная: какао-масло плюс растительный жир',
+        text: 'Какао-масло в глазури есть, но разбавлено. Полноценным шоколадом это уже не является.', T: 0, M: -0.5 });
+    } else if (coatCB) {
+      out.push({ tier: GREEN, title: 'Глазурь на какао-масле',
+        text: 'Настоящий шоколад в шоколадном слое. Производитель не экономил там, где экономят почти все.', T: 0, M: 1 });
+    }
+  }
+
+  const colorants = hits.filter(h => ['e171', 'southampton', 'erythrosine', 'bluecolors', 'caramel_cd', 'caramel_x', 'carmine', 'annatto'].includes(h.entry.id));
+  if (!colorants.length) {
+    out.push({ tier: GREEN, title: 'Красителей нет вовсе',
+      text: 'Настоящее мороженое цветное от сырья: сливочное — белое, шоколадное — коричневое. Отсутствие красителей и есть норма, но в магазине это уже отличительный признак.', T: 0, M: 0.5 });
+  }
+
+  if (has('egg') && !has('polysorbate') && !has('esters')) {
+    out.push({ tier: GREEN, title: 'Эмульгация на яйце, а не на синтетике',
+      text: 'Желток — природный эмульгатор и признак классической рецептуры.', T: 0, M: 0.5 });
+  }
+
+  const additiveIds = ['e471', 'e472', 'esters', 'polysorbate', 'cmc', 'carrageenan', 'modstarch', 'glycerin', 'premix', 'flavour', 'vanillin'];
+  const additiveCount = hits.filter(h => additiveIds.includes(h.entry.id)).length;
+  if (additiveCount === 0 && hits.length >= 3) {
+    out.push({ tier: GREEN, title: 'Состав без технологической химии',
+      text: 'Ни эмульгаторов, ни синтетических стабилизаторов, ни ароматизаторов. Такое в магазинной морозилке встречается редко.', T: 0, M: 1 });
+  }
+
+  if (meta.claims.includes('«без сахара»')) {
+    out.push({ tier: YELLOW, title: 'Заявление «без сахара»',
+      text: 'Убрать сахар из мороженого нельзя просто так: он понижает точку замерзания, без него получается лёд. «Без сахара» всегда означает «с чем-то вместо сахара» — и это обмен одного набора вопросов на другой, а не улучшение.', T: 0, M: 0 });
+  }
+
+  return out;
+}
+
+function findNode(nodes, re) {
+  for (const n of nodes) {
+    if (re.test(norm(n.name)) && n.children.length) return n;
+    const deep = findNode(n.children, re);
+    if (deep) return deep;
+  }
+  return null;
+}
+
+/* ---------- 6. Оценка ---------- */
+
+function score(hits, comboList, meta) {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const inBase = h => h.depth === 0 && h.topIndex <= 5;
+
+  let T = 0;
+  for (const h of hits) T = Math.max(T, h.entry.T);
+  for (const c of comboList) if (c.T) T = Math.max(T, c.T);
+
+  // N: первые пять позиций решают, остальное — фон.
+  let nSum = 0, nW = 0;
+  const famSeen = new Set();
+  for (const h of [...hits].sort((a, b) => (inBase(b) ? 1 : 0) - (inBase(a) ? 1 : 0))) {
+    if (h.entry.fam) {
+      if (famSeen.has(h.entry.fam)) continue;
+      famSeen.add(h.entry.fam);
+    }
+    const w = inBase(h) ? 1 : 0.15;
+    nSum += h.entry.N * w;
+    nW += w;
+  }
+  let N = nW ? nSum / nW : 0;
+  for (const c of comboList) if (c.N) N += c.N;
+  N = clamp(N, -2, 2);
+
+  // M: не сумма, а баланс. Иначе длинный состав с горой хорошего сырья
+  // перевешивает пальму, и шкала перестаёт различать продукты.
+  let pos = 0, neg = 0;
+  const famBest = new Map();   // сливки/масло/молочный жир — одна сущность, а не три
+  for (const h of hits) {
+    const w = inBase(h) ? 1 : 0.5;
+    const rep = FAT_IDS.includes(h.entry.id) ? Math.min(h.count, 3) : 1;
+    if (h.entry.M > 0) {
+      const v = h.entry.M * w;
+      if (h.entry.fam) famBest.set(h.entry.fam, Math.max(famBest.get(h.entry.fam) || 0, v));
+      else pos += v;
+    }
+    if (h.entry.M < 0) neg += -h.entry.M * w * rep;
+  }
+  for (const v of famBest.values()) pos += v;
+  for (const c of comboList) {
+    if (!c.M) continue;
+    if (c.M > 0) pos += c.M; else neg += -c.M;
+  }
+  let M = (pos + neg) ? clamp((pos - neg) / (pos + neg) * 2, -2, 2) : 0;
+
+  // Потолки. Баланс сам по себе разбавляем: длинный список честного сырья
+  // (какао-масло, орехи, камеди) численно перевешивает пальму в начинке.
+  // Но подмена молочного жира — не одна строка из двадцати, а решение о продукте.
+  const fatHits = hits.filter(h => FAT_IDS.includes(h.entry.id));
+  const fatCount = fatHits.reduce((s2, h) => s2 + h.count, 0);
+  const hardFat = fatHits.filter(h => ['palm', 'vegfat', 'cbs', 'hydro'].includes(h.entry.id));
+  const baseFat = fatHits.some(h => inBase(h));
+
+  if (fatHits.length) M = Math.min(M, 0.3);          // любой заменитель молочного жира
+  if (hardFat.length) M = Math.min(M, 0);            // пальма / «растительный жир» / ЗМЖ
+  if (fatCount >= 3) M = Math.min(M, -0.8);          // сквозное проектное решение
+  if (baseFat) M = Math.min(M, -0.5);                // заменитель в самой основе
+  if (hits.some(h => h.entry.fatal)) M = Math.min(M, -1.2);
+
+  const named = hits.length;
+  const confidence = named < 3 ? 'нет данных' : named < 6 ? 'низкая' : named < 12 ? 'средняя' : 'высокая';
+
+  const fatal = hits.some(h => h.entry.fatal);
+  const reds = hits.filter(h => contextTier(h) === RED).length + comboList.filter(c => c.tier === RED).length;
+
+  let verdict, verdictNote;
+  if (named < 5) {
+    verdict = 'Недостаточно данных';
+    verdictNote = 'Состав либо не приведён на упаковке, либо не распознан. Оценивать нечего — но и само отсутствие состава информативно: смотрите, что удалось вытащить, ниже.';
+  } else if (fatal) {
+    verdict = 'Не брать';
+    verdictNote = 'В составе есть компонент из чёрного списка. Отказ не требует взвешивания остального: цена отказа равна нулю, вы просто берёте соседнюю пачку.';
+  } else if (M <= -0.6 || reds >= 3) {
+    verdict = 'Скорее не брать';
+    verdictNote = 'Красных флагов достаточно, чтобы поискать на полке соседа.';
+  } else if (M >= 1.2 && reds === 0) {
+    verdict = 'Брать';
+    verdictNote = 'Честная рецептура: молочная база на первых позициях, без подмен жира и без лишней химии.';
+  } else if (M >= 0.3) {
+    verdict = 'Можно, с оговорками';
+    verdictNote = 'Основа настоящая, но есть к чему придраться. Смотрите жёлтый список: там написано, чем именно вы платите.';
+  } else {
+    verdict = 'Сомнительно';
+    verdictNote = 'Компромиссов больше, чем достоинств. Берите, только если альтернативы на полке нет.';
+  }
+
+  return { T, N: Math.round(N * 10) / 10, M: Math.round(M * 10) / 10, confidence, verdict, verdictNote, reds };
+}
+
+/* ---------- 6b. БЖУ (необязательно) ---------- */
+
+function parseNutrition(raw) {
+  if (!raw || !raw.trim()) return null;
+  const nums = (raw.match(/-?\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.')));
+  if (nums.length < 4) return null;
+  const [kcal, protein, fat, carbs] = nums;
+  return { kcal, protein, fat, carbs };
+}
+
+function nutritionRules(nu, hits) {
+  const out = [];
+  if (!nu) return out;
+  const has = id => hits.find(h => h.entry.id === id);
+  const vegFat = hits.some(h => FAT_IDS.includes(h.entry.id));
+
+  // Белок — главный из четырёх чисел.
+  if (nu.protein >= 3.5) {
+    out.push({ tier: GREEN, title: `Белок ${nu.protein} г / 100 г — молочная база настоящая`,
+      text: 'Порог 3,5 г — косвенный, но надёжный индикатор: растительный жир белка не даёт, и подтянуть эту цифру дёшево нечем.', M: 0.7, N: 0.3 });
+  } else if (nu.protein < 2.5) {
+    out.push({ tier: RED, title: `Белок ${nu.protein} г / 100 г — молочной базы почти нет`,
+      text: 'Ниже 2,5 г белка молочная часть либо сильно разбавлена водой, либо заменена. Состав можно даже не дочитывать: цифра уже всё сказала.', M: -1, N: -0.5 });
+  } else {
+    out.push({ tier: YELLOW, title: `Белок ${nu.protein} г / 100 г — ниже целевых 3,5`,
+      text: 'Молочная база есть, но разбавлена. Это не брак, это экономия.', M: -0.3, N: -0.2 });
+  }
+
+  // Жир: сам по себе не порок — важно, чей он.
+  if (nu.fat >= 8 && !vegFat) {
+    out.push({ tier: GREEN, title: `Жир ${nu.fat} г / 100 г, и он молочный`,
+      text: 'Молочный жир — единственный компонент, ради которого мороженое стоит покупать. Обезжиренное мороженое почти всегда означает, что жир заменён крахмалом, камедями и воздухом.', M: 0.4 });
+  } else if (nu.fat >= 8 && vegFat) {
+    out.push({ tier: RED, title: `Жир ${nu.fat} г / 100 г, но в составе есть растительный`,
+      text: 'Высокая жирность здесь не достоинство: часть этого жира — заменитель. Цифра выглядит как у пломбира, содержание — нет.', M: -0.5 });
+  } else if (nu.fat < 5) {
+    out.push({ tier: YELLOW, title: `Жир ${nu.fat} г / 100 г — мало`,
+      text: 'Текстуру при такой жирности чем-то держат: смотрите, какими стабилизаторами и сколько там воздуха.', M: -0.3 });
+  }
+
+  // Углеводы — верхняя граница сахара, а не сам сахар.
+  if (nu.carbs > 28) {
+    out.push({ tier: YELLOW, title: `Углеводы ${nu.carbs} г / 100 г — много`,
+      text: 'Углеводы включают лактозу, поэтому это потолок сахара, а не сам сахар. Но при 28+ г на 100 г одна порция закрывает дневной лимит ВОЗ по добавленному сахару целиком.', M: -0.4, N: -0.3 });
+  } else if (nu.carbs <= 22) {
+    out.push({ tier: GREEN, title: `Углеводы ${nu.carbs} г / 100 г — в пределах разумного`,
+      text: 'Часть этого — лактоза из молока, а не добавленный сахар.', M: 0.2 });
+  }
+
+  // Сходится ли арифметика этикетки.
+  const calc = nu.protein * 4 + nu.fat * 9 + nu.carbs * 4;
+  if (nu.kcal > 0 && Math.abs(calc - nu.kcal) / nu.kcal > 0.15) {
+    out.push({ tier: YELLOW, title: 'Числа на этикетке не сходятся',
+      text: `Из белков, жиров и углеводов получается ${Math.round(calc)} ккал, а заявлено ${nu.kcal}. Расхождение больше 15%: либо данные округлены грубо, либо приведены к разным порциям.`, M: -0.2 });
+  }
+
+  return out;
+}
+
+/* ---------- 7. Точка входа ---------- */
+
+function analyze(raw, nutritionRaw) {
+  const { text, meta } = splitMeta(raw);
+  const tree = unwrap(tidy(parseList(text)));
+  const { hits, unknown } = collect(tree);
+  const nutrition = parseNutrition(nutritionRaw);
+  const comboList = [...combos(hits, tree, meta), ...nutritionRules(nutrition, hits)];
+  const s = score(hits, comboList, meta);
+
+  for (const h of hits) h.tier = contextTier(h);
+
+  const rank = { red: 0, yellow: 1, neutral: 2, green: 3 };
+  const sorted = [...hits].sort((a, b) => {
+    const r = rank[a.tier] - rank[b.tier];
+    if (r) return r;
+    if (a.tier === GREEN) return b.entry.M - a.entry.M;
+    return b.entry.T - a.entry.T || a.topIndex - b.topIndex;
+  });
+
+  const topCount = tree.length;
+  const coverage = topCount ? Math.round((1 - unknown.length / (topCount + unknown.length)) * 100) : 0;
+
+  return { ...s, meta, nutrition, tree, hits: sorted, combos: comboList, unknown, coverage, topCount,
+    top5: tree.slice(0, 5).map(n => n.name) };
+}
+
+/* === ИНТЕРФЕЙС === */
+const EXAMPLES = [{"id": "1А", "text": "мороженое сливочное (вода, масло сливочное, сахар, глюкозный сироп (пшеничный, кукурузный), сухое обезжиренное молоко, паста из жареного арахиса (арахис, растительное масло пальмовое, глюкозный сироп (пшеничный, кукурузный), вода), какао-порошок, эмульгатор (моно- и диглицериды жирных кислот), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), соль); жареный арахис в шоколаде (молочный шоколад (сахар, какао-масло, сухое цельное молоко, какао тёртое, сухая молочная сыворотка, молочный жир, эмульгаторы (соевый лецитин, Е476), ароматизатор Ванилин), арахис, глазирователь Е904, консервант сорбиновая кислота); карамель (глюкозный сироп кукурузный, сгущённое цельное молоко с сахаром (цельное молоко, обезжиренное молоко, сахар, лактоза), вода, растительное масло пальмовое, соль, краситель Е150а, ароматизатор Тоффи, стабилизатор Е407а, регуляторы кислотности (Е270, Е331)); какаосодержащая прослойка (глюкозо-фруктозный сироп, глюкозный сироп (пшеничный, кукурузный), вода, какао-порошок, какао-масло, стабилизатор каррагинан, соль, ароматизаторы натуральные, регулятор кислотности цитраты кальция). Содержит глютен. Может содержать следы: яичного белка, орехов (миндаля, кешью, фундука, фисташки, грецкого)."}, {"id": "1Б", "text": "Мороженое сливочное (вода, молочный жир, сахар, глюкозный сироп (пшеничный, кукурузный), сухое обезжиренное молоко, паста из жареного арахиса (арахис, растительное масло пальмовое, глюкозный сироп (пшеничный, кукурузный), вода), какао-порошок, эмульгатор (моно- и диглицериды жирных кислот), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), соль); жареный арахис в шоколаде (молочный шоколад (сахар, какао-масло, сухое цельное молоко, какао тёртое, сухая молочная сыворотка, молочный жир, эмульгаторы (соевый лецитин, Е476), ароматизатор Ванилин), арахис, глазирователь Е904, консервант сорбиновая кислота); карамель (глюкозный сироп кукурузный, сгущённое цельное молоко с сахаром (цельное молоко, обезжиренное молоко, сахар, лактоза), вода, растительное масло пальмовое, соль, краситель Е150а, ароматизатор Тоффи, стабилизатор Е407а, регуляторы кислотности (Е270, Е331)); какаосодержащая прослойка (глюкозо-фруктозный сироп, глюкозный сироп (пшеничный, кукурузный), вода, какао-порошок, какао-масло, стабилизатор каррагинан, соль, ароматизаторы натуральные, регулятор кислотности цитраты кальция). Содержит глютен. Может содержать следы: яичного белка, орехов (миндаля, кешью, фундука, фисташки, грецкого)"}, {"id": "2", "text": "Мороженое сливочное (вода, сахар, масло сливочное (М) или молочный жир (F), сухое обезжиренное молоко, глюкозный сироп (пшеничный, кукурузный), эмульгатор — моно- и диглицериды жирных кислот, стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), ароматизаторы (Карамель, Бисквит), краситель E150c, соль), карамель (глюкозный сироп (кукурузный), сгущённое цельное молоко с сахаром (цельное молоко, обезжиренное молоко, сахар, лактоза), вода, растительное масло (пальмовое), соль, краситель Е150а, ароматизатор Тоффи, стабилизатор Е407а, регуляторы кислотности: Е270, Е331), какаосодержащая прослойка (крахмальная патока, вода, цельное молоко, сахар, растительное масло (пальмовое), какао-порошок, обезжиренное молоко, лактоза, соль, загуститель пектины, регулятор кислотности цитраты кальция), печенье в глазури (глазурь (сахар, сухое цельное молоко, эквивалент масла какао (масло пальмовое, масло ши, эмульгатор соевый лецитин), какао тёртое, растительное масло (кокосовое), эмульгатор Е322, ароматизатор натуральный экстракт ванили), печенье (мука пшеничная, сахар, растительное масло (пальмовое), крахмал пшеничный, глюкозно-фруктозный сироп, соль, сухое цельное молоко, разрыхлители (гидрокарбонат натрия, гидрокарбонат аммония), ароматизатор натуральный экстракт ванили, регулятор кислотности лимонная кислота, антиокислитель E306, эмульгатор соевый лецитин), эмульгатор подсолнечный лецитин, стабилизатор ксантановая камедь). Содержит глютен. Может содержать незначительное количество: яичного белка, арахиса, орехов (миндаль, кешью, фундук, фисташка, грецкий орех)"}, {"id": "3", "text": "Мороженое молочное арахисовое (вода, сахар, сухое обезжиренное молоко, масло сливочное или молочный жир, глюкозный сироп (пшеничный, кукурузный), паста из жареного арахиса (арахис, растительное масло (пальмовое), глюкозный сироп (пшеничный, кукурузный)), какао-порошок, эмульгатор (моно- и диглицериды жирных кислот), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), соль), вафельный сахарный рожок (мука пшеничная, сахар, вода, растительное масло (кокосовое), пищевые волокна пшеничные, эмульгатор соевый лецитин, ароматизатор ванилин), карамель (глюкозный сироп (кукурузный), сгущённое цельное молоко с сахаром (цельное молоко, обезжиренное молоко, сахар, лактоза), вода, растительное масло (пальмовое), соль, краситель 150а, ароматизатор Тоффи, стабилизатор Е407а, регуляторы кислотности (Е270, Е331)), глазурь (растительное масло (кокосовое), сахар, обезжиренный какао-порошок, эмульгатор соевый лецитин, ароматизатор натуральный Ваниль), арахис в молочном шоколаде (молочный шоколад (сахар, какао-масло, какао тёртое, сухая молочная сыворотка, лактоза, сухое цельное молоко, эмульгатор соевый лецитин, ароматизатор ванилин), арахис жареный (арахис, растительное масло (пальмовое), глюкозный сироп (пшеничный, кукурузный)), глазирователь Е904, консервант сорбиновая кислота). Продукт содержит глютен. Может содержать незначительное количество яичного белка, орехов (миндаль, кешью, фундук, фисташка, грецкий)"}, {"id": "4", "text": "Восстановленное молоко: вода питьевая, сухое обезжиренное молоко; печенье дробленое Орео: мука пшеничная: содержит глютен; сахар, масло растительное, какао-порошок, сироп глюкозно-фруктозный, крахмал кукурузный, разрыхлитель гидрокарбонат натрия, соль, эмульгатор лецитин соевый, ароматизатор; глюкозный сироп, масло сливочное, сахар, сыворотка молочная сухая, сливки сухие, гуаровая камедь, камедь рожкового дерева, каррагинан из водорослей, эмульгатор моно- и диглицериды жирных кислот. Продукт может содержать орехи, яйца"}, {"id": "5", "text": "Ванильное мороженое в вафельном стаканчике. Без белого сахара — вместо него используются подсластители эритрит и экстракт стевии. Массовая доля жира в молочной части продукта — 7,5%."}, {"id": "6А", "text": "молоко цельное, масло сливочное, молоко цельное сгущённое с сахаром: цельное молоко, молоко обезжиренное, сахара: сахароза, лактоза; вода питьевая, сахар, вафельный стаканчик: мука пшеничная хлебопекарная высшего сорта, вода питьевая, масло подсолнечное рафинированное дезодорированное, крахмал картофельный, экстракт солодовый ячменный, пищевые волокна (клетчатка), меланж яичный сухой, соль пищевая йодированная, разрыхлитель - гидрокарбонат натрия; сухой глюкозный сироп, молоко сухое цельное, какао-порошок, эмульгатор (моно- и диглицериды жирных кислота), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан, шоколад молочный (сахар, какао-масло, молоко сухое цельное, какао тёртое, эмульгатор соевый лецитин, ароматизатор натуральный ваниль)."}, {"id": "6В", "text": "сливки, молоко цельное, молоко цельное сгущённое с сахаром: цельное молоко, молоко обезжиренное, сахара: сахароза, лактоза; вода питьевая, сахар, вафельный стаканчик: мука пшеничная хлебопекарная высшего сорта, вода питьевая, масло подсолнечное рафинированное дезодорированное, крахмал картофельный, экстракт солодовый ячменный, пищевые волокна (клетчатка), меланж яичный сухой, соль пищевая йодированная, разрыхлитель - гидрокарбонат натрия; сухой глюкозный сироп, молоко сухое цельное, какао-порошок, эмульгатор (моно- и диглицериды жирных кислот), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), шоколад молочный (сахар, какао-масло, молоко сухое цельное, какао тёртое, эмульгатор соевый лецитин, ароматизатор натуральный - ваниль)"}, {"id": "7", "text": "Молоко сгущённое с сахаром: (молоко цельное, молоко обезжиренное, сахар, молочный сахар лактоза), масло сливочное, трубочка вафельная (мука пшеничная хлебопекарная высшего сорта, сахар, масло сливочное, меланж яичный жидкий пастеризованный охлажденный — яйцо куриное, вода питьевая)"}, {"id": "8", "text": "Сливки натуральные, молоко коровье цельное, сахар, глюкозный сироп, ядра грецкого ореха, вода питьевая, молоко сухое обезжиренное, глюкоза, кленовый сироп, сыворотка молочная сухая, крахмал рисовый, эмульгатор моно- и диглицериды жирных кислот, стабилизаторы: гуаровая камедь, камедь рожкового дерева; ароматизаторы, сироп карамельный, сок лимонный концентрированный"}, {"id": "9", "text": "Мороженое (вода питьевая, молоко цельное сгущённое с сахаром (молоко нормализованное, сахар (сахароза)), масло сливочное, молоко сухое цельное, наполнитель фруктовый Чёрная смородина (чёрная смородина, сахар, сухой глюкозный сироп, вода, глюкоза, загуститель пектины, краситель антоцианы, регуляторы кислотности: лимонная кислота, цитрат натрия 3-замещённый, ароматизатор), карамельный соус чёрная смородина (сахар, сироп глюкозы, чёрная смородина замороженная, вода питьевая, регулятор кислотности лимонная кислота, ароматизатор, загуститель пектин, стабилизаторы: камедь тары, полифосфат натрия, красители: Индигокармин, Понсо 4R, консервант сорбат калия), сахар, сухой глюкозный сироп, комплексная пищевая добавка (эмульгатор моно- и диглицериды жирных кислот, стабилизаторы: гуаровая камедь, ксантановая камедь, карбоксиметилцеллюлоза, каррагинан, антиокислители: лимонная кислота, аскорбиновая кислота), комплексная пищевая добавка (вода питьевая, красители: кармуазин, Синий блестящий FCF, агент влагоудерживающий глицерин, эмульгатор Твин 80, регулятор кислотности лимонная кислота, консерванты: сорбат калия, бензоат натрия), ароматизатор Чёрная смородина), шоколад тёмный (сахар-песок, какао тёртое, какао-масло, эмульгатор лецитин соевый, ваниль)"}, {"id": "10", "text": "Печенье шоколадное (мука пшеничная, масло растительное, жир растительный, вода, какао, крахмал кукурузный, сироп глюкозно-фруктозный, соль, эмульгатор лецитин, ваниль), молоко, сливки, сухое обезжиренное молоко, сахар, виноградный сахар, стабилизаторы: гуаровая камедь, каррагинан"}, {"id": "11", "text": "Сливки натуральные, молоко коровье цельное, глюкозный сироп, мука пшеничная, сахар, крахмал кукурузный, масло сливочное, молоко сухое цельное, какао тёртое, масло какао, какао-порошок, эмульгаторы: лецитин, моно- и диглицериды жирных кислот, эфиры полиглицерина и жирных кислот; загустители: гуммиарабик, глицерин; яичный порошок, краситель сахарный колер, ароматизаторы натуральные, соль пищевая, стабилизаторы: ксантановая камедь, цитраты калия, гуаровая камедь, камедь рожкового дерева; разрыхлитель гидрокарбонат натрия, антиокислители: экстракт розмарина, аскорбиновая кислота, лимонная кислота, альфа-токоферол; молоко сгущённое с сахаром, мальтодекстрин, вода питьевая, глюкоза, молоко сухое обезжиренное, сироп карамельный, крахмал рисовый"}, {"id": "12", "text": "Мороженое молочное (вода, сухое обезжиренное молоко, сахар, глюкозный сироп (кукурузный, пшеничный), масло сливочное (М) или молочный жир (F), сушёная мякоть кокоса, сухое кокосовое молоко (сухое кокосовое молоко, мальтодекстрин, сухой молочный белок), эмульгатор (моно- и диглицериды жирных кислот), стабилизаторы (камедь рожкового дерева, гуаровая камедь, каррагинан), ароматизатор натуральный (Кокос)), глазурь (сахар, какао-масло, сухое цельное молоко, растительное масло (кокосовое), какао тёртое, молочный жир, эмульгатор (соевый лецитин), ароматизатор натуральный (Ваниль)). Содержит глютен. Массовая доля жира в молочной части мороженого — 6%. Продукт может содержать следы яичного белка, арахиса, орехов (миндаля, кешью, фундука, фисташки, грецкого)"}, {"id": "шоколадный рожок", "text": "молоко цельное, масло сладко-сливочное несоленое м.д.ж. 72,5%, сахар, вода питьевая, шоколад молочный (сахар, масло какао, какао тертое, молоко сухое обезжиренное, жир молочный, сухая молочная сыворотка, эмульгатор - лецитины (соевый), ароматизатор натуральный - ваниль), наполнитель «Шоколад» (какао-порошок, глюкозно-фруктозный сироп, сахар, крахмал кукурузный, сок лимона концентрированный, вода питьевая), вафельный стакан с какао (мука пшеничная хлебопекарная высшего сорта, вода питьевая, какао-порошок, сахар, масло подсолнечное рафинированное дезодорированное, меланж яичный сухой, крахмал кукурузный, клетчатка пшеничная, эмульгатор - лецитины (соевый), разрыхлитель - гидрокарбонат натрия (сода пищевая)), арахис обжаренный дробленый, какао-порошок, молоко сухое обезжиренное, комплексная пищевая добавка (эмульгатор - моно- и диглицериды жирных кислот, стабилизаторы (гуаровая камедь, камедь рожкового дерева, камедь тары, каррагинан))."}];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function bar(value, min, max, kind) {
+  const cells = [];
+  for (let v = min; v <= max; v++) {
+    if (v === 0 && min < 0) { cells.push('<i class="zero" title="0"></i>'); continue; }
+    let on = false;
+    if (min < 0) on = (value >= 0 && v > 0 && v <= Math.round(value)) || (value < 0 && v < 0 && v >= Math.round(value));
+    else on = v <= Math.round(value) && v > 0;
+    let cls = '';
+    if (on) {
+      if (kind === 'T') cls = value >= 3 ? 'on-bad' : value === 2 ? 'on-mid' : 'on-good';
+      else cls = value > 0 ? 'on-good' : 'on-bad';
+    }
+    cells.push(`<i class="${cls}"></i>`);
+  }
+  return `<span class="bar">${cells.join('')}</span>`;
+}
+
+const T_TEXT = ['пища, вопрос токсичности не стоит', 'пренебрежимо', 'слабые сигналы', 'обоснованный спор', 'серьёзные основания избегать', 'избегать безусловно'];
+
+function place(h) {
+  const where = h.depth === 0
+    ? `позиция ${h.topIndex} в основе`
+    : 'во включениях, глазури или вафле';
+  const rep = h.count > 1 ? `, ${h.count} упоминания` : '';
+  return where + rep;
+}
+
+function render(r) {
+  const vClass = { 'Не брать': 'v-red', 'Скорее не брать': 'v-red', 'Сомнительно': 'v-amber',
+                   'Можно, с оговорками': 'v-amber', 'Брать': 'v-green', 'Недостаточно данных': 'v-grey' }[r.verdict];
+
+  const groups = [
+    ['red', 'Красные флаги — причина не брать'],
+    ['yellow', 'Жёлтые флаги — чем вы платите'],
+    ['green', 'Зелёные — за это производитель платил'],
+    ['neutral', 'Нейтральные']
+  ];
+
+  let flags = '';
+  for (const [tier, title] of groups) {
+    const list = r.hits.filter(h => h.tier === tier);
+    if (!list.length) continue;
+    flags += `<section class="block"><h3>${title} · ${list.length}</h3>` +
+      list.map(h => `
+        <div class="flag ${tier}">
+          <div class="flag-head">
+            <span class="flag-name">${esc(h.entry.label)}</span>
+            <span class="flag-meta">${esc(place(h))}</span>
+            <span class="tri" style="margin-left:auto">T${h.entry.T} · N${h.entry.N > 0 ? '+' : ''}${h.entry.N} · M${h.entry.M > 0 ? '+' : ''}${h.entry.M}</span>
+          </div>
+          ${h.entry.note ? `<div class="flag-note">${esc(h.entry.note)}</div>` : ''}
+        </div>`).join('') + '</section>';
+  }
+
+  const combos = r.combos.length ? `<section class="block"><h3>Сочетания и их отсутствие</h3>` +
+    r.combos.map(c => `
+      <div class="flag ${c.tier}">
+        <div class="flag-head"><span class="flag-name">${esc(c.title)}</span></div>
+        <div class="flag-note">${esc(c.text)}</div>
+      </div>`).join('') + '</section>' : '';
+
+  const meta = [];
+  if (r.nutrition) {
+    const n = r.nutrition;
+    meta.push(`На 100 г: <b>${n.kcal}</b> ккал · белки <b>${n.protein}</b> г · жиры <b>${n.fat}</b> г · углеводы <b>${n.carbs}</b> г`);
+  }
+  if (r.meta.fatPct !== null) meta.push(`Заявленная жирность молочной части: <b>${r.meta.fatPct}%</b>`);
+  if (r.meta.allergens.length) meta.push('Аллергены: ' + esc(r.meta.allergens.join(' ')));
+  if (r.meta.claims.length) meta.push('Заявления на упаковке: ' + esc(r.meta.claims.join(', ')));
+
+  const lowConf = r.confidence === 'низкая' || r.confidence === 'нет данных';
+
+  const unk = r.unknown.length;
+  const cov = r.coverage;
+  const covClass = unk === 0 ? 'cov-ok' : cov >= 80 ? 'cov-warn' : 'cov-bad';
+  const covMsg = unk === 0
+    ? `Распознаны все ${r.topCount} позиций верхнего уровня.`
+    : `Не распознано ${unk} из ${r.topCount + unk} позиций (${cov}% состава). ${cov < 80 ? 'Много незнакомого — оценка может быть неполной, проверьте список внизу.' : 'Немного незнакомого — проверьте список внизу.'}`;
+
+  $('out').innerHTML = `
+    <div class="cov ${covClass}">
+      <span class="cov-num">${unk === 0 ? '✓' : unk}</span>
+      <span>${covMsg}</span>
+    </div>
+    <div class="panel">
+      <div class="verdict ${vClass}">
+        <h2>${esc(r.verdict)}</h2>
+        <p class="note">${esc(r.verdictNote)}</p>
+      </div>
+
+      <table class="scales">
+        <tr>
+          <th>T · опасность</th>
+          <td class="val">${r.T}</td>
+          <td>${bar(r.T, 0, 5, 'T')}</td>
+          <td class="scale-note">${T_TEXT[r.T]}</td>
+        </tr>
+        <tr>
+          <th>N · нутритивный вклад</th>
+          <td class="val">${r.N > 0 ? '+' : ''}${r.N}</td>
+          <td>${bar(r.N, -2, 2)}</td>
+          <td class="scale-note">считается по первым пяти позициям</td>
+        </tr>
+        <tr>
+          <th>M · честность рецептуры</th>
+          <td class="val">${r.M > 0 ? '+' : ''}${r.M}</td>
+          <td>${bar(r.M, -2, 2)}</td>
+          <td class="scale-note">${r.M >= 1 ? 'признак честной рецептуры' : r.M <= -1 ? 'продукт спроектирован вокруг удешевления' : 'смешанные сигналы'}</td>
+        </tr>
+      </table>
+
+      ${lowConf ? `<div class="block"><div class="warn">Уверенность ${r.confidence}: распознано мало позиций. Скорее всего, состав приведён не полностью — а это само по себе информация о продукте.</div></div>` : ''}
+
+      <section class="block">
+        <h3>Первые пять позиций — на них смотрим усиленно</h3>
+        <ol class="top5">${r.top5.map(n => `<li>${esc(n)}</li>`).join('')}</ol>
+        <div class="tail">Всё, что в скобках, принадлежит своей позиции: по массе это одна строка. Остальные компоненты проверены на наличие — для жёлтого флага достаточно самого факта.</div>
+      </section>
+
+      ${combos}
+      ${flags}
+
+      ${meta.length ? `<section class="block"><h3>С упаковки</h3><div class="tail">${meta.join('<br>')}</div></section>` : ''}
+
+      ${r.unknown.length ? `<section class="block"><h3>Не распознано</h3>
+        <details><summary>${r.unknown.length} позиций движок не знает — проверьте их глазами</summary>
+        <div class="unk">${esc(r.unknown.join(' · '))}</div></details></section>` : ''}
+    </div>`;
+  $('out').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+$('run').onclick = () => {
+  const t = $('src').value.trim();
+  if (!t) { $('out').innerHTML = '<div class="warn">Вставьте состав — без него оценивать нечего.</div>'; return; }
+  render(analyze(t, $('nut').value));
+};
+$('clear').onclick = () => { $('src').value = ''; $('nut').value = ''; $('out').innerHTML = ''; $('src').focus(); };
+
+const chips = $('chips');
+EXAMPLES.forEach(ex => {
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.textContent = ex.id;
+  b.onclick = () => { $('src').value = ex.text; render(analyze(ex.text, $('nut').value)); };
+  chips.appendChild(b);
+});
+</script>
+</body>
+</html>
