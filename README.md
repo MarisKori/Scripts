@@ -11,6 +11,7 @@
 - https://mariskori.github.io/Scripts/bg3-calc-stats.html
 - https://mariskori.github.io/Scripts/chronomap.html
 - https://mariskori.github.io/Scripts/circadian-simulator.html
+- https://mariskori.github.io/Scripts/ice-cream-label-reader.html
 
 
 
